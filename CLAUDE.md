@@ -55,6 +55,25 @@ caches the six features to `cache/stage2_features.npz` (gitignored) and draws
   pixelate, JPEG and glass blur cost 20–52 points while barely moving any feature.
   Week 10 risk: weighting rescales features but cannot help where no feature moves.
 
+**Week 10 done (4 Dec, K=2000 override). Held-out has been used; it is spent.**
+Split is now 7 calibration corruptions (35 batches) / 12 held-out (60 batches) —
+the four CIFAR-10-C extras went to held-out. `src/stage2_weights.py` fits NNLS
+weights on calibration only → `results/stage2_weights.json` (frozen in commit
+a328188 before evaluation). `src/stage2_evaluate.py` ran the held-out comparison once
+→ `results/stage2_heldout.csv`, `stage2_comparison.csv`, `stage2_atc.csv`; it refuses
+to run again while `stage2_heldout.csv` exists.
+
+- **Negative result, to be reported as such.** Held-out Spearman with accuracy drop:
+  unweighted KS 0.451, impact-weighted KS 0.317 (primary; difference −0.13, 95%
+  cluster-bootstrap CI [−0.38, +0.04]), ATC-NE 0.988. Wasserstein (secondary):
+  unweighted 0.532, weighted 0.597. ATC beats every drift score by a wide margin.
+- Calibration already warned: LOCO Spearman of the KS weights was 0.31.
+- NNLS kept 3 of 6 KS weights (noise 0.29, colourfulness 0.37, edge density 0.02), so
+  dominant_feature only ever says noise or colourfulness — it names "noise" for all
+  three blurs. Attribution as built is not credible.
+- Do not refit or change features against these held-out numbers. Any new method
+  needs a new, untouched evaluation set.
+
 ## Current task — weeks 8 and 9 of the plan
 
 Week 8 (feature extraction) slipped and is being done now, together with week 9.

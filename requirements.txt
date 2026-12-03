@@ -8,7 +8,7 @@ matplotlib
 pandas
 tqdm
 
-# Stage 1 only — model inference, already complete and recorded in
-# results/stage1_accuracy.csv. torch pulls roughly 3 GB of CUDA dependencies on
-# Linux, so install it only when the degradation sweep actually has to be re-run:
+# Model inference — Stage 1 sweep and the ATC baseline (src/stage2_evaluate.py).
+# torch pulls roughly 3 GB of CUDA dependencies on Linux, so install it only when
+# inference actually has to run (on Windows the default wheel is CPU-only):
 #   pip install torch
