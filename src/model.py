@@ -78,6 +78,14 @@ def predict(model, images, batch_size=BATCH_SIZE, return_probs=False):
     return preds
 
 
+@torch.no_grad()
+def predict_logits(model, images, batch_size=BATCH_SIZE):
+    """Raw logits (N, 10). Needed where softmax is re-tempered, e.g. ATC."""
+    out = [model(_preprocess(images[i:i + batch_size])).numpy()
+           for i in range(0, len(images), batch_size)]
+    return np.concatenate(out)
+
+
 def accuracy(model, images, labels, batch_size=BATCH_SIZE):
     """Top-1 accuracy as a float in [0, 1]."""
     preds = predict(model, images, batch_size=batch_size)

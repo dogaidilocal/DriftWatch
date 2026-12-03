@@ -43,6 +43,10 @@ CALIBRATION_CORRUPTIONS = [
 HELDOUT_CORRUPTIONS = [
     "shot_noise", "impulse_noise", "glass_blur", "zoom_blur",
     "frost", "fog", "elastic_transform", "jpeg_compression",
+    # The four CIFAR-10-C extras outside the 15-corruption benchmark. Held out
+    # rather than used for fitting: they are the closest thing on disk to the
+    # perceptually dissimilar test set of Mintun et al. (NeurIPS 2021).
+    "speckle_noise", "gaussian_blur", "saturate", "spatter",
 ]
 
 # CIFAR-10 normalisation used by the chenyaofo/pytorch-cifar-models checkpoints.

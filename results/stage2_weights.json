@@ -1,0 +1,53 @@
+{
+  "fitted_on": [
+    "brightness",
+    "contrast",
+    "defocus_blur",
+    "gaussian_noise",
+    "motion_blur",
+    "pixelate",
+    "snow"
+  ],
+  "n_batches": 35,
+  "images_per_severity": 2000,
+  "method": "scipy.optimize.nnls, no intercept, target = accuracy_drop",
+  "primary_family": "ks",
+  "families": {
+    "ks": {
+      "weights": {
+        "sharpness": 0.0,
+        "noise": 0.29282526144459853,
+        "brightness": 0.0,
+        "contrast": 0.0,
+        "edge_density": 0.024862591084214205,
+        "colourfulness": 0.37073352697146894
+      },
+      "unweighted_baseline_column": "unweighted_ks",
+      "calibration_diagnostics": {
+        "in_sample_r2": 0.46089093783891366,
+        "in_sample_spearman_weighted": 0.5949579831932773,
+        "in_sample_spearman_unweighted": 0.5705882352941177,
+        "loco_spearman_weighted": 0.3081232492997199,
+        "loco_mae_drop": 0.18403798530216034
+      }
+    },
+    "w": {
+      "weights": {
+        "sharpness": 0.14909968178239852,
+        "noise": 0.0,
+        "brightness": 0.0,
+        "contrast": 0.0,
+        "edge_density": 0.0560965810865015,
+        "colourfulness": 0.05613988274586914
+      },
+      "unweighted_baseline_column": "unweighted_w",
+      "calibration_diagnostics": {
+        "in_sample_r2": 0.5291513409000983,
+        "in_sample_spearman_weighted": 0.635014005602241,
+        "in_sample_spearman_unweighted": 0.5683473389355742,
+        "loco_spearman_weighted": 0.4624649859943978,
+        "loco_mae_drop": 0.18386991101785605
+      }
+    }
+  }
+}
