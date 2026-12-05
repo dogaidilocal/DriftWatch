@@ -71,6 +71,12 @@ to run again while `stage2_heldout.csv` exists.
 - NNLS kept 3 of 6 KS weights (noise 0.29, colourfulness 0.37, edge density 0.02), so
   dominant_feature only ever says noise or colourfulness — it names "noise" for all
   three blurs. Attribution as built is not credible.
+- `tools/verify_week10.py` recomputes every week 10 number independently; output in
+  `results/verify_week10.log`. It found one inconsistency: ATC's `pred_drop` used
+  0.9265 (its calibration set's accuracy) as baseline, `accuracy_drop` uses 0.9240.
+  Corrected 5 Dec by `tools/correct_atc_reference.py`, no re-run: only `pred_drop` and
+  ATC MAE changed (NE 0.0491 → 0.0512, MC 0.0681 → 0.0703). ATC overestimates
+  accuracy in 56/60 held-out batches; the old offset had been masking part of that.
 - Do not refit or change features against these held-out numbers. Any new method
   needs a new, untouched evaluation set.
 

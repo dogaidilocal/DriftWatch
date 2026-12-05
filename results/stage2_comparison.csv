@@ -1,10 +1,10 @@
 method,column,role,n_batches,spearman,p_value,ci_low,ci_high,mae_drop
 unweighted drift (KS),unweighted_ks,primary,60,0.450749,0.000301345,0.0768198,0.825326,
 impact-weighted drift (KS),weighted_ks,primary,60,0.317125,0.0135547,-0.125071,0.753642,0.127141
-ATC-NE,atc_ne_pred_drop,primary,60,0.98826,5.00533e-49,0.954681,0.995843,0.0491
+ATC-NE,atc_ne_pred_drop,primary,60,0.98826,5.00533e-49,0.954681,0.995843,0.0512
 unweighted drift (Wasserstein),unweighted_w,secondary,60,0.531996,1.21729e-05,0.25461,0.809561,
 impact-weighted drift (Wasserstein),weighted_w,secondary,60,0.596627,4.88425e-07,0.294777,0.81969,0.138039
-ATC-MC,atc_mc_pred_drop,secondary,60,0.987663,2.09427e-48,0.954518,0.994635,0.0680833
+ATC-MC,atc_mc_pred_drop,secondary,60,0.987663,2.09427e-48,0.954518,0.994635,0.0703167
 difference: weighted_ks - unweighted_ks,weighted_ks-unweighted_ks,difference,60,-0.133624,,-0.383514,0.0387086,
 difference: weighted_ks - atc_ne_pred_drop,weighted_ks-atc_ne_pred_drop,difference,60,-0.671135,,-1.11502,-0.231756,
 difference: weighted_w - unweighted_w,weighted_w-unweighted_w,difference,60,0.0646309,,-0.165374,0.257233,

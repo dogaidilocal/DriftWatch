@@ -86,7 +86,7 @@ R3  stage2_comparison.csv - Spearman, p-value, cluster-bootstrap CI, MAE
   atc_ne_pred_drop               p_value     5.00533e-49   5.00533e-49   4.9e-55    1e-06  ok
   atc_ne_pred_drop               ci_low         0.954681      0.954681   5.6e-08    6e-08  ok
   atc_ne_pred_drop               ci_high        0.995843      0.995843   3.8e-07    4e-07  ok
-  atc_ne_pred_drop               mae_drop         0.0491        0.0491   3.5e-17    7e-16  ok
+  atc_ne_pred_drop               mae_drop         0.0512        0.0512   4.2e-17    8e-16  ok
   unweighted_w                   n_batches            60            60         0        0  ok
   unweighted_w                   spearman       0.531996      0.531996   1.1e-07    2e-07  ok
   unweighted_w                   p_value     1.21729e-05   1.21729e-05   3.8e-12    3e-07  ok
@@ -104,7 +104,7 @@ R3  stage2_comparison.csv - Spearman, p-value, cluster-bootstrap CI, MAE
   atc_mc_pred_drop               p_value     2.09427e-48   2.09427e-48   3.3e-54    2e-06  ok
   atc_mc_pred_drop               ci_low         0.954518      0.954518   7.2e-08    8e-08  ok
   atc_mc_pred_drop               ci_high        0.994635      0.994635   2.3e-08    2e-08  ok
-  atc_mc_pred_drop               mae_drop      0.0680833     0.0680833   3.3e-08    5e-07  ok
+  atc_mc_pred_drop               mae_drop      0.0703167     0.0703167   3.3e-08    5e-07  ok
   weighted_ks-unweighted_ks      n_batches            60            60         0        0  ok
   weighted_ks-unweighted_ks      spearman      -0.133624     -0.133624   1.6e-07    1e-06  ok
   weighted_ks-unweighted_ks      p_value               -             -         0           ok
@@ -147,31 +147,31 @@ C3  Was held-out data used to calibrate ATC?  (static check of src/stage2_evalua
   ok    thresholds is assigned exactly once in main() (found 1; more would allow a refit per batch)
   ok    ref_acc is assigned exactly once in main() (found 1; more would allow a refit per batch)
   Statements the ATC threshold, temperature and reference accuracy depend on:
-    line  115: model = load_model()
-    line  116: clean_imgs, clean_labels = load_clean()
-    line  117: ref_logits = predict_logits(model, clean_imgs[K:])
-    line  118: ref_labels = clean_labels[K:]
-    line  119: ref_acc = float((ref_logits.argmax(1) == ref_labels).mean())
-    line  120: T = fit_temperature(ref_logits, ref_labels)
-    line  121: ref_scores = atc_scores(ref_logits, T)
-    line  122: thresholds = {k: atc_threshold(v, 1 - ref_acc) for k, v in ref_scores.items()}
+    line  117: model = load_model()
+    line  118: clean_imgs, clean_labels = load_clean()
+    line  119: ref_logits = predict_logits(model, clean_imgs[K:])
+    line  120: ref_labels = clean_labels[K:]
+    line  121: ref_acc = float((ref_logits.argmax(1) == ref_labels).mean())
+    line  122: T = fit_temperature(ref_logits, ref_labels)
+    line  123: ref_scores = atc_scores(ref_logits, T)
+    line  124: thresholds = {k: atc_threshold(v, 1 - ref_acc) for k, v in ref_scores.items()}
   Local functions reached: atc_scores, atc_threshold, fit_temperature
   Calls in the slice: (p * np.log(np.clip(p, 1e-12, None))).sum, (ref_logits.argmax(1) == ref_labels).mean, atc_scores, atc_threshold, fit_temperature, float, int, len, load_clean, load_model, log_softmax, log_softmax(logits / np.exp(log_t), axis=1)[np.arange(len(labels)), labels].mean, minimize_scalar, np.arange, np.clip, np.exp, np.floor, np.log, np.sort, p.max, predict_logits, ref_logits.argmax, ref_scores.items, softmax
   ok    only clean data and the model are loaded (loaders: ['load_clean', 'load_model'])
   ok    no corrupted images, labels, split lists or result tables reach the calibration (found: none)
   ok    clean images/labels enter calibration only as [K:], disjoint from the [0, K) images every batch is built from (slices used: ['K:'])
-  ok    calibration finishes (line 122) before the first corrupted batch is loaded (line 134)
+  ok    calibration finishes (line 124) before the first corrupted batch is loaded (line 137)
   ok    fit_temperature() is called at exactly one place in main() (found 1)
   ok    atc_threshold() is called at exactly one place in main() (found 1, inside one comprehension over the score types)
   Module-level K: ['K = IMAGES_PER_SEVERITY']
 
   Numerical consistency of the saved ATC columns:
-  ok    ATC-NE: accuracy + pred_drop is one constant (the clean reference accuracy) = 0.926500, spread 2.2e-16
+  ok    ATC-NE: accuracy + pred_drop is one constant (the baseline of the drop) = 0.924000, spread 1.1e-16
+  ok    ATC-NE: that baseline is the one accuracy_drop uses (clean accuracy of images [0, K) = 0.924), so MAE = |ATC accuracy - accuracy|
   ok    ATC-NE: every predicted accuracy is a count out of 2000 images
-  ok    ATC-MC: accuracy + pred_drop is one constant (the clean reference accuracy) = 0.926500, spread 1.1e-16
+  ok    ATC-MC: accuracy + pred_drop is one constant (the baseline of the drop) = 0.924000, spread 1.1e-16
+  ok    ATC-MC: that baseline is the one accuracy_drop uses (clean accuracy of images [0, K) = 0.924), so MAE = |ATC accuracy - accuracy|
   ok    ATC-MC: every predicted accuracy is a count out of 2000 images
-  info  that constant differs from the clean accuracy of images [0, K) in stage1_accuracy.csv (0.924),
-        so the reference ATC was calibrated on is not the clean copy of the batch images.
 
 ==============================================================================
 SUMMARY

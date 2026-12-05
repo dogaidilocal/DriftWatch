@@ -17,7 +17,9 @@ is calibrated on clean data only:
   - threshold t chosen so that the fraction of clean reference images with
     s < t equals the clean reference error rate
   - predicted accuracy of a batch = fraction of its images with s >= t
-  - predicted drop = clean reference accuracy - predicted accuracy
+  - predicted drop = clean accuracy of images [0, K) - predicted accuracy, the
+    same baseline accuracy_drop uses (corrected 5 Dec 2026; see the comment where
+    the drop is computed)
 The reference is the same clean split the drift tests use, disjoint from the
 images [0, K) that every corrupted batch is made from.
 
@@ -124,6 +126,7 @@ def main():
           f"T = {T:.3f}, t_NE = {thresholds['ne']:.4f}, t_MC = {thresholds['mc']:.4f}")
 
     s1 = pd.read_csv(STAGE1_CSV).set_index(["corruption", "severity"])
+    clean_baseline = float(s1.loc[("clean", 0), "accuracy"])   # images [0, K)
     batches = [("clean", 0)] + [(n, s) for n in sorted({c for c, _ in s1.index if c != "clean"})
                                 for s in SEVERITIES]
     rows = []
@@ -143,7 +146,16 @@ def main():
         for k in ("ne", "mc"):
             pred_acc = float((sc[k] >= thresholds[k]).mean())
             r[f"atc_{k}_accuracy"] = pred_acc
-            r[f"atc_{k}_pred_drop"] = ref_acc - pred_acc
+            # CORRECTION, 5 Dec 2026. The run that produced the held-out results
+            # computed this as ref_acc - pred_acc, with ref_acc = 0.9265 (clean
+            # [K, 10000), the ATC calibration set), while accuracy_drop is measured
+            # from 0.9240 (clean [0, K)). The baselines differed, so ATC's MAE carried
+            # a constant 0.0025 offset. Found by tools/verify_week10.py. The saved
+            # results were corrected by tools/correct_atc_reference.py WITHOUT
+            # re-running this script: only the pred_drop columns and the ATC MAE
+            # changed. Spearman values and CIs are untouched, since a constant shift
+            # leaves every rank unchanged. ref_acc still sets the ATC threshold.
+            r[f"atc_{k}_pred_drop"] = clean_baseline - pred_acc
         rows.append(r)
     atc = pd.DataFrame(rows)
     atc.to_csv(ATC_CSV, index=False, float_format="%.6g")

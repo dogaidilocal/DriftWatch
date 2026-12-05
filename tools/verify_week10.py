@@ -614,16 +614,15 @@ def main():
     for k in ("ne", "mc"):
         implied = ho_saved[f"atc_{k}_accuracy"] + ho_saved[f"atc_{k}_pred_drop"]
         check(sec, implied.max() - implied.min() < 2e-6,
-              f"ATC-{k.upper()}: accuracy + pred_drop is one constant (the clean "
-              f"reference accuracy) = {implied.mean():.6f}, spread {implied.max() - implied.min():.2g}")
+              f"ATC-{k.upper()}: accuracy + pred_drop is one constant (the baseline of "
+              f"the drop) = {implied.mean():.6f}, spread {implied.max() - implied.min():.2g}")
+        check(sec, abs(implied.mean() - clean_acc) < 2e-6,
+              f"ATC-{k.upper()}: that baseline is the one accuracy_drop uses (clean "
+              f"accuracy of images [0, K) = {clean_acc}), so MAE = |ATC accuracy - accuracy|")
         n_img = int(drift["n_batch"].iloc[0])
         frac = ho_saved[f"atc_{k}_accuracy"] * n_img
         check(sec, (frac - frac.round()).abs().max() < 1e-6 * n_img,
               f"ATC-{k.upper()}: every predicted accuracy is a count out of {n_img} images")
-    print(f"  info  that constant differs from the clean accuracy of images [0, K) in "
-          f"stage1_accuracy.csv ({clean_acc}),\n"
-          f"        so the reference ATC was calibrated on is not the clean copy of the "
-          f"batch images.")
 
     # ---- verdict -----------------------------------------------------------
     header("SUMMARY")
