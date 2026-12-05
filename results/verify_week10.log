@@ -1,0 +1,205 @@
+
+==============================================================================
+C1  Are the calibration and held-out corruption lists disjoint?
+==============================================================================
+  calibration (7): gaussian_noise, defocus_blur, motion_blur, brightness, contrast, pixelate, snow
+  held-out    (12): shot_noise, impulse_noise, glass_blur, zoom_blur, frost, fog, elastic_transform, jpeg_compression, speckle_noise, gaussian_blur, saturate, spatter
+  ok    intersection of the two lists is empty (found: none)
+  ok    no corruption is listed twice within a list
+  ok    config.py never modifies the lists after defining them (found: none)
+  ok    every corruption in stage2_drift.csv is in exactly one list (unassigned: none, listed but absent: none)
+  ok    split column of stage2_drift.csv agrees with config.py (disagreeing: none)
+  ok    stage2_heldout.csv holds exactly the held-out corruptions (12 corruptions, 60 rows, calibration corruptions inside: none)
+  ok    one row per held-out (corruption, severity): 60 = 5 x 12
+  info  every drift row: n_reference + n_batch = [10000] (n_batch = [2000])
+
+==============================================================================
+C2  Are the accuracies in stage2_heldout.csv identical to stage1_accuracy.csv?
+==============================================================================
+  ok    every held-out row has a Stage 1 row
+  ok    accuracy: 60/60 rows exactly equal (max |diff| 0)
+  ok    accuracy_drop: equal within 1e-12 on all 60 rows (max |diff| 1.11e-16)
+  info  45 of them differ in the last bit only: stage1_accuracy.csv writes 0.924 - accuracy
+        at full float precision (e.g. 0.06800000000000006), the stage 2 files write %.6g (0.068).
+  ok    stage1 accuracy_drop = clean accuracy 0.924 - accuracy (max |error| 0)
+  ok    Stage 1 and the drift table describe batches of the same size ([2000] vs [2000])
+
+==============================================================================
+R1  NNLS weights, recomputed from calibration batches only
+==============================================================================
+  fitted on 35 calibration batches; target = accuracy_drop from stage1_accuracy.csv; no intercept
+
+  [ks]  sharpness 0.000000  noise 0.292825  brightness 0.000000  contrast 0.000000  edge_density 0.024863  colourfulness 0.370734
+  ok    ks: subset enumeration and BVLS agree (max |diff| 0)
+  ok    ks: KKT conditions hold (max violation 1.2e-15)
+
+  [w]  sharpness 0.149100  noise 0.000000  brightness 0.000000  contrast 0.000000  edge_density 0.056097  colourfulness 0.056140
+  ok    w: subset enumeration and BVLS agree (max |diff| 0)
+  ok    w: KKT conditions hold (max violation 1.9e-15)
+
+  Negative control - weights fitted on other rows, scored on held-out, compared with the saved weighted scores:
+    ks, fitted on all 95 corrupted : max |diff| 0.1803
+    ks, fitted on held-out only    : max |diff| 0.2231
+    w, fitted on all 95 corrupted : max |diff| 0.6324
+    w, fitted on held-out only    : max |diff| 0.6588
+
+==============================================================================
+R2  stage2_heldout.csv - each held-out batch recomputed
+==============================================================================
+  ok    unweighted_ks in stage2_heldout.csv is an exact copy of stage2_drift.csv
+  ok    unweighted_w in stage2_heldout.csv is an exact copy of stage2_drift.csv
+  note  unweighted_* was stored as the mean of UNROUNDED per-feature drift (stage2_drift.py);
+        here it is the mean of the 6-digit values in the CSV. weighted_* was computed
+        from the 6-digit CSV values both times, so only unweighted_* carries input rounding.
+
+  column             n  max |diff|  > 1e-6  > CSV rounding  > input rounding
+  unweighted_ks     60       5e-07       0               0                 0
+  weighted_ks       60    4.99e-07       0               0                 0
+  unweighted_w      60    4.33e-06      11               6                 0
+  weighted_w        60    4.98e-06       2               0                 0
+  dominant_feature_ks  60   identical: 60/60   (near-ties in the top contribution: 0)
+      recomputed distribution: {'noise': 35, 'colourfulness': 25}
+  dominant_feature_w  60   identical: 60/60   (near-ties in the top contribution: 0)
+      recomputed distribution: {'sharpness': 55, 'colourfulness': 5}
+
+==============================================================================
+R3  stage2_comparison.csv - Spearman, p-value, cluster-bootstrap CI, MAE
+==============================================================================
+  bootstrap: 10000 resamples of 12 corruption types, seed 0 (config.SEED) ...
+  bootstrap: same, seed 20261205 (sensitivity only) ...
+
+  row                            field             saved    recomputed    |diff|      rel  status
+  unweighted_ks                  n_batches            60            60         0        0  ok
+  unweighted_ks                  spearman       0.450749      0.450749   1.6e-07    4e-07  ok
+  unweighted_ks                  p_value     0.000301345   0.000301345   3.7e-10    1e-06  ok
+  unweighted_ks                  ci_low        0.0768198     0.0768198   4.4e-08    6e-07  ok
+  unweighted_ks                  ci_high        0.825326      0.825326   1.9e-07    2e-07  ok
+  unweighted_ks                  mae_drop              -             -         0           ok
+  weighted_ks                    n_batches            60            60         0        0  ok
+  weighted_ks                    spearman       0.317125      0.317125   3.2e-07    1e-06  ok
+  weighted_ks                    p_value       0.0135547     0.0135547   1.1e-08    8e-07  ok
+  weighted_ks                    ci_low        -0.125071     -0.125071   2.2e-07    2e-06  ok
+  weighted_ks                    ci_high        0.753642      0.753642   4.7e-07    6e-07  ok
+  weighted_ks                    mae_drop       0.127141      0.127141   3.9e-08    3e-07  ok
+  atc_ne_pred_drop               n_batches            60            60         0        0  ok
+  atc_ne_pred_drop               spearman        0.98826       0.98826   2.4e-08    2e-08  ok
+  atc_ne_pred_drop               p_value     5.00533e-49   5.00533e-49   4.9e-55    1e-06  ok
+  atc_ne_pred_drop               ci_low         0.954681      0.954681   5.6e-08    6e-08  ok
+  atc_ne_pred_drop               ci_high        0.995843      0.995843   3.8e-07    4e-07  ok
+  atc_ne_pred_drop               mae_drop         0.0491        0.0491   3.5e-17    7e-16  ok
+  unweighted_w                   n_batches            60            60         0        0  ok
+  unweighted_w                   spearman       0.531996      0.531996   1.1e-07    2e-07  ok
+  unweighted_w                   p_value     1.21729e-05   1.21729e-05   3.8e-12    3e-07  ok
+  unweighted_w                   ci_low          0.25461       0.25461   2.5e-07    1e-06  ok
+  unweighted_w                   ci_high        0.809561      0.809561   1.5e-07    2e-07  ok
+  unweighted_w                   mae_drop              -             -         0           ok
+  weighted_w                     n_batches            60            60         0        0  ok
+  weighted_w                     spearman       0.596627      0.596627   2.5e-07    4e-07  ok
+  weighted_w                     p_value     4.88425e-07   4.88425e-07   4.2e-13    9e-07  ok
+  weighted_w                     ci_low         0.294777      0.294777   2.7e-08    9e-08  ok
+  weighted_w                     ci_high         0.81969       0.81969   2.5e-07    3e-07  ok
+  weighted_w                     mae_drop       0.138039      0.138039   2.8e-07    2e-06  ok
+  atc_mc_pred_drop               n_batches            60            60         0        0  ok
+  atc_mc_pred_drop               spearman       0.987663      0.987663   4.5e-07    5e-07  ok
+  atc_mc_pred_drop               p_value     2.09427e-48   2.09427e-48   3.3e-54    2e-06  ok
+  atc_mc_pred_drop               ci_low         0.954518      0.954518   7.2e-08    8e-08  ok
+  atc_mc_pred_drop               ci_high        0.994635      0.994635   2.3e-08    2e-08  ok
+  atc_mc_pred_drop               mae_drop      0.0680833     0.0680833   3.3e-08    5e-07  ok
+  weighted_ks-unweighted_ks      n_batches            60            60         0        0  ok
+  weighted_ks-unweighted_ks      spearman      -0.133624     -0.133624   1.6e-07    1e-06  ok
+  weighted_ks-unweighted_ks      p_value               -             -         0           ok
+  weighted_ks-unweighted_ks      ci_low        -0.383514     -0.383514   4.1e-07    1e-06  ok
+  weighted_ks-unweighted_ks      ci_high       0.0387086     0.0387086   5.2e-09    1e-07  ok
+  weighted_ks-unweighted_ks      mae_drop              -             -         0           ok
+  weighted_ks-atc_ne_pred_drop   n_batches            60            60         0        0  ok
+  weighted_ks-atc_ne_pred_drop   spearman      -0.671135     -0.671135     3e-07    4e-07  ok
+  weighted_ks-atc_ne_pred_drop   p_value               -             -         0           ok
+  weighted_ks-atc_ne_pred_drop   ci_low         -1.11502      -1.11502   3.5e-06    3e-06  ok*
+  weighted_ks-atc_ne_pred_drop   ci_high       -0.231756     -0.231756   3.9e-07    2e-06  ok
+  weighted_ks-atc_ne_pred_drop   mae_drop              -             -         0           ok
+  weighted_w-unweighted_w        n_batches            60            60         0        0  ok
+  weighted_w-unweighted_w        spearman      0.0646309     0.0646309   4.1e-08    6e-07  ok
+  weighted_w-unweighted_w        p_value               -             -         0           ok
+  weighted_w-unweighted_w        ci_low        -0.165374     -0.165374   4.4e-07    3e-06  ok
+  weighted_w-unweighted_w        ci_high        0.257233      0.257233     2e-07    8e-07  ok
+  weighted_w-unweighted_w        mae_drop              -             -         0           ok
+
+  bootstrap resamples with an undefined Spearman: none
+
+==============================================================================
+R4  Monte Carlo sensitivity of the CIs: seed 0 vs seed 20261205
+==============================================================================
+  row                                          seed 0          seed 20261205  max shift
+  unweighted_ks                  [+0.077, +0.825]   [+0.068, +0.820]        0.009
+  weighted_ks                    [-0.125, +0.754]   [-0.124, +0.751]        0.003
+  atc_ne_pred_drop               [+0.955, +0.996]   [+0.954, +0.996]        0.001
+  unweighted_w                   [+0.255, +0.810]   [+0.249, +0.805]        0.005
+  weighted_w                     [+0.295, +0.820]   [+0.302, +0.816]        0.007
+  atc_mc_pred_drop               [+0.955, +0.995]   [+0.953, +0.995]        0.001
+  weighted_ks-unweighted_ks      [-0.384, +0.039]   [-0.386, +0.040]        0.003
+  weighted_ks-atc_ne_pred_drop   [-1.115, -0.232]   [-1.112, -0.233]        0.003
+  weighted_w-unweighted_w        [-0.165, +0.257]   [-0.167, +0.257]        0.001
+
+==============================================================================
+C3  Was held-out data used to calibrate ATC?  (static check of src/stage2_evaluate.py)
+==============================================================================
+  ok    T is assigned exactly once in main() (found 1; more would allow a refit per batch)
+  ok    thresholds is assigned exactly once in main() (found 1; more would allow a refit per batch)
+  ok    ref_acc is assigned exactly once in main() (found 1; more would allow a refit per batch)
+  Statements the ATC threshold, temperature and reference accuracy depend on:
+    line  115: model = load_model()
+    line  116: clean_imgs, clean_labels = load_clean()
+    line  117: ref_logits = predict_logits(model, clean_imgs[K:])
+    line  118: ref_labels = clean_labels[K:]
+    line  119: ref_acc = float((ref_logits.argmax(1) == ref_labels).mean())
+    line  120: T = fit_temperature(ref_logits, ref_labels)
+    line  121: ref_scores = atc_scores(ref_logits, T)
+    line  122: thresholds = {k: atc_threshold(v, 1 - ref_acc) for k, v in ref_scores.items()}
+  Local functions reached: atc_scores, atc_threshold, fit_temperature
+  Calls in the slice: (p * np.log(np.clip(p, 1e-12, None))).sum, (ref_logits.argmax(1) == ref_labels).mean, atc_scores, atc_threshold, fit_temperature, float, int, len, load_clean, load_model, log_softmax, log_softmax(logits / np.exp(log_t), axis=1)[np.arange(len(labels)), labels].mean, minimize_scalar, np.arange, np.clip, np.exp, np.floor, np.log, np.sort, p.max, predict_logits, ref_logits.argmax, ref_scores.items, softmax
+  ok    only clean data and the model are loaded (loaders: ['load_clean', 'load_model'])
+  ok    no corrupted images, labels, split lists or result tables reach the calibration (found: none)
+  ok    clean images/labels enter calibration only as [K:], disjoint from the [0, K) images every batch is built from (slices used: ['K:'])
+  ok    calibration finishes (line 122) before the first corrupted batch is loaded (line 134)
+  ok    fit_temperature() is called at exactly one place in main() (found 1)
+  ok    atc_threshold() is called at exactly one place in main() (found 1, inside one comprehension over the score types)
+  Module-level K: ['K = IMAGES_PER_SEVERITY']
+
+  Numerical consistency of the saved ATC columns:
+  ok    ATC-NE: accuracy + pred_drop is one constant (the clean reference accuracy) = 0.926500, spread 2.2e-16
+  ok    ATC-NE: every predicted accuracy is a count out of 2000 images
+  ok    ATC-MC: accuracy + pred_drop is one constant (the clean reference accuracy) = 0.926500, spread 1.1e-16
+  ok    ATC-MC: every predicted accuracy is a count out of 2000 images
+  info  that constant differs from the clean accuracy of images [0, K) in stage1_accuracy.csv (0.924),
+        so the reference ATC was calibrated on is not the clean copy of the batch images.
+
+==============================================================================
+SUMMARY
+==============================================================================
+  stage2_comparison.csv      54 values: ok 53, ok* (output rounding) 1, ok** (input rounding) 0, DIFF 0
+  stage2_heldout.csv        360 values: ok 347, ok* (output rounding) 7, ok** (input rounding) 6, DIFF 0
+
+  Beyond the stored value's own rounding, but within what rounding the six 6-digit inputs
+  can produce through the mean:
+              file                  key        field    stored recomputed  absdiff status
+stage2_heldout.csv elastic_transform s4 unweighted_w  0.489957   0.489956 0.000001   ok**
+stage2_heldout.csv        glass_blur s1 unweighted_w  0.573226   0.573227 0.000001   ok**
+stage2_heldout.csv          saturate s1 unweighted_w   0.31259   0.312591 0.000001   ok**
+stage2_heldout.csv     speckle_noise s3 unweighted_w  0.705767   0.705769 0.000002   ok**
+stage2_heldout.csv         zoom_blur s2 unweighted_w  0.531782   0.531781 0.000001   ok**
+stage2_heldout.csv         zoom_blur s5 unweighted_w  0.718018   0.718017 0.000001   ok**
+
+  Values off by more than 1e-6 but within the 6-significant-digit storage (largest 5e-06):
+                 file                          key        field   stored recomputed  absdiff status
+   stage2_heldout.csv                       fog s4 unweighted_w  1.03368   1.033684 0.000004    ok*
+   stage2_heldout.csv                       fog s5 unweighted_w   1.1535   1.153502 0.000002    ok*
+   stage2_heldout.csv             impulse_noise s4 unweighted_w  2.06574   2.065742 0.000002    ok*
+   stage2_heldout.csv                shot_noise s5 unweighted_w  1.49059   1.490588 0.000002    ok*
+   stage2_heldout.csv             speckle_noise s4 unweighted_w  1.14315   1.143152 0.000002    ok*
+   stage2_heldout.csv             impulse_noise s4   weighted_w  1.13144   1.131442 0.000002    ok*
+   stage2_heldout.csv             impulse_noise s5   weighted_w  1.54459   1.544585 0.000005    ok*
+stage2_comparison.csv weighted_ks-atc_ne_pred_drop       ci_low -1.11502  -1.115023 0.000003    ok*
+
+  Consistency checks failed: 0
+
+  VERDICT: all recomputed values and checks agree
