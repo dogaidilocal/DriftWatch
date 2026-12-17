@@ -80,26 +80,39 @@ to run again while `stage2_heldout.csv` exists.
 - Do not refit or change features against these held-out numbers. Any new method
   needs a new, untouched evaluation set.
 
-## Current task — weeks 8 and 9 of the plan
+## Current task — week 13, Method B
 
-Week 8 (feature extraction) slipped and is being done now, together with week 9.
+Week 10 produced a negative result for impact weighting and a diagnosis for
+why. Stage 2's six features measure global, first-order pixel statistics;
+the model depends on local spatial structure. Where the two coincide the
+method works (within one corruption type, severity ranking ρ ≈ 0.91); where
+they diverge it fails silently (across corruption types, ρ ≈ 0.23), and the
+silent cases — jpeg_compression, pixelate, glass blur — are the damaging
+ones. An oracle (best possible linear weighting of the present six features,
+fitted with access to the held-out labels) reaches only 0.573 for KS and
+0.639 for Wasserstein, against ATC's 0.988. No linear weighting of these
+six features can close that gap, so the problem is the feature set, not the
+weighting.
 
-1. Compute the six features for the clean reference set and for all 95 corrupted
-   batches; cache to disk so they are computed once.
-2. Sanity check: corrupted batches should separate visibly from clean ones on at
-   least some features. Plot a few histograms and look.
-3. Per-feature KS and Wasserstein drift values for every batch.
-4. MMD across all features jointly, for the same batches.
-5. One table, one row per batch: corruption, severity, drift score, accuracy drop.
+Two revised methods follow from that diagnosis.
 
-That table answers **RQ2** — whether standard drift metrics correlate with actual
-accuracy loss — which the literature survey found unmeasured. Week 10 then fits the
-impact weights on top of it.
+**Method B — ATC + Shapley attribution (week 13, current).** ATC predicts
+the magnitude of the drop well but names no factor. Shapley values over the
+six features, computed by refitting NNLS on every feature subset
+(2^6 = 64 exact coalitions, calibration types only), provide the
+attribution that ATC lacks. Expected to improve on week 10's
+argmax(w_j * d_j) rule for the noise and blur families and still to fail on
+the blind-spot group, because no method can read a factor the features do
+not measure. Predictions are pre-registered in results/stage3_prereg.md
+before evaluation runs. Needs no new data.
 
-The user is working through this herself, step by step, in VS Code. Explain what each
-step does and why before running it; do not run ahead and complete the task for her.
-She is a capable programmer but new to this domain, so define domain terms the first
-time they appear and keep English technical terms even when writing Turkish.
+**Method A — targeted feature extension (week 12 in the plan, after B).**
+Add features that respond to local structure (blockiness after Wang, Bovik
+& Evans 2000; high-frequency energy) and re-run Stage 2 and the weighting.
+This is a controlled test, not a fishing expedition: which corruption types
+should move is stated in advance. It requires a fresh evaluation set,
+because the current held-out set is spent — either the unused CIFAR-10-C
+images beyond [0, K) or CIFAR-100-C.
 
 ## First-time setup on the user's machine
 
@@ -162,9 +175,21 @@ src/stage1_sweep.py    the benchmark sweep
 src/stage1_figures.py  accuracy-severity curves and ranked-drop figure
 src/stage2_features.py six features for clean + all batches, cached; sanity histograms
 src/stage2_drift.py    per-batch KS / Wasserstein / MMD joined with accuracy drop
-results/stage2_drift.csv
+src/stage2_weights.py  week 10: NNLS impact weights, fitted on calibration corruptions only
+src/stage2_evaluate.py week 10: the one held-out evaluation; refuses to run again
+results/stage2_drift.csv        one row per batch (95 + clean null), from stage2_drift.py
+results/stage2_weights.json     frozen KS and Wasserstein weights, from stage2_weights.py
+results/stage2_heldout.csv      60 held-out batches: drift, weighted score, dominant
+                                feature, ATC; from stage2_evaluate.py
+results/stage2_comparison.csv   Spearman, p-value, cluster-bootstrap CI, MAE per signal
+results/stage2_atc.csv          ATC-NE / ATC-MC accuracy and predicted drop, all 96 batches
+results/verify_week10.log       saved output of tools/verify_week10.py
 tests/test_slicing.py  verifies severity slicing against known per-block offsets
 tools/unpack_subsample.py
+tools/verify_week10.py          recomputes every week 10 number independently; writes no file
+tools/correct_atc_reference.py  5 Dec correction: ATC pred_drop measured from 0.9240;
+                                rewrote the ATC columns of stage2_atc, stage2_heldout
+                                and stage2_comparison in place
 data/CIFAR-10-C/       19 corruptions, 2,000 images per severity block
 data/cifar-10-batches-py/   clean CIFAR-10, extracted from cifar-10-python.tar.gz
 weights/cifar10_resnet20.pt
@@ -223,7 +248,7 @@ These cost real time to discover. Do not re-litigate them.
 |---|---|---|
 | Research Statement | 4% | Submitted |
 | Progress Report 1 — literature survey | 8% | Submitted 13 Nov |
-| Progress Report 2 — proposed method in detail | 8% | Due Fri 11 Dec, 13:00 |
+| Progress Report 2 — proposed method in detail | 8% | Submitted |
 | Final Report — conference-paper level | 50% | Due Wed 31 Dec |
 | Online Presentation | 30% | January |
 
