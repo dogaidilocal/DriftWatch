@@ -197,6 +197,10 @@ src/stage2_features.py six features for clean + all batches, cached; sanity hist
 src/stage2_drift.py    per-batch KS / Wasserstein / MMD joined with accuracy drop
 src/stage2_weights.py  week 10: NNLS impact weights, fitted on calibration corruptions only
 src/stage2_evaluate.py week 10: the one held-out evaluation; refuses to run again
+src/stage3_shapley.py  week 13: exact Shapley, NNLS + free intercept on calibration only,
+                       all 64 coalitions per drift family
+src/stage3_attribution.py  week 13: argmax-Shapley attribution scored against the
+                       pre-registered map; refuses to run again while stage3_report.md exists
 results/stage2_drift.csv        one row per batch (95 + clean null), from stage2_drift.py
 results/stage2_weights.json     frozen KS and Wasserstein weights, from stage2_weights.py
 results/stage2_heldout.csv      60 held-out batches: drift, weighted score, dominant
@@ -206,6 +210,16 @@ results/stage2_atc.csv          ATC-NE / ATC-MC accuracy and predicted drop, all
 results/verify_week10.log       saved output of tools/verify_week10.py
 results/diagnosis_week11.log    within / across Spearman and the oracle ceiling; the
                                 source of record for the week 13 diagnosis figures
+results/stage3_prereg.md        week 13 pre-registration (commit e9f5ba0, before any code):
+                                attribution map, value function, predictions, tolerances
+results/stage3_coalitions.csv   the 128 coalition fits (intercept, weights, fit rows)
+results/stage3_shapley.csv      per batch: v(empty), v(full), six Shapley values, KS and W
+results/stage3_attribution.csv  per batch: attributed factor, hit/miss, margin, week 10
+                                baseline; held-out rows labelled exploratory
+results/stage3_combined.csv     Method B output, held-out: ATC-NE magnitude + Shapley
+                                factor + true drop; exploratory
+results/stage3_report.md        the four pre-registered quantities and P1-P6; exploratory
+results/verify_week13.log       saved output of tools/verify_week13.py
 tests/test_slicing.py  verifies severity slicing against known per-block offsets
 tools/unpack_subsample.py
 tools/verify_week10.py          recomputes every week 10 number independently; writes no file
@@ -214,6 +228,8 @@ tools/correct_atc_reference.py  5 Dec correction: ATC pred_drop measured from 0.
                                 and stage2_comparison in place
 tools/diagnosis_week11.py       recomputes the diagnosis figures from results/ only;
                                 the oracle uses held-out labels (upper bound, not a result)
+tools/verify_week13.py          recomputes Stage 3 independently (own solver, own Shapley
+                                formula, no src/ imports); writes verify_week13.log
 data/CIFAR-10-C/       19 corruptions, 2,000 images per severity block
 data/cifar-10-batches-py/   clean CIFAR-10, extracted from cifar-10-python.tar.gz
 weights/cifar10_resnet20.pt
