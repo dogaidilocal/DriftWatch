@@ -1,0 +1,133 @@
+Week 11 diagnosis -- tools/diagnosis_week11.py
+===============================================
+Evaluation set: 12 held-out corruption types x 5 severities = 60 batches.
+Images per severity block K = 2000 (DW_IMAGES_PER_SEVERITY override, not the full 10,000).
+Sampling error is about one percentage point; differences of that order are not real.
+
+0  Input consistency
+--------------------
+  [ok] 12 held-out types, each with severities 1-5
+  [ok] stage2_drift and stage2_heldout list the same batches
+  [ok] both files give the same accuracy_drop
+  [ok] KS: mean of the six columns reproduces unweighted_ks  (max |diff| 5.0e-07)
+  [ok] KS: frozen weights reproduce weighted_ks  (max |diff| 5.0e-07)
+  [ok] Wasserstein: mean of the six columns reproduces unweighted_w  (max |diff| 4.3e-06)
+  [ok] Wasserstein: frozen weights reproduce weighted_w  (max |diff| 5.0e-06)
+  [ok] 60-batch Spearman of unweighted_ks matches stage2_comparison.csv  (0.450749 vs 0.450749)
+  [ok] 60-batch Spearman of weighted_ks matches stage2_comparison.csv  (0.317125 vs 0.317125)
+  [ok] 60-batch Spearman of unweighted_w matches stage2_comparison.csv  (0.531996 vs 0.531996)
+  [ok] 60-batch Spearman of weighted_w matches stage2_comparison.csv  (0.596627 vs 0.596627)
+  [ok] 60-batch Spearman of atc_ne_pred_drop matches stage2_comparison.csv  (0.988260 vs 0.988260)
+
+1  Within-corruption Spearman (per type, over its 5 severities; n = 5)
+----------------------------------------------------------------------
+  corruption               unweighted_ks       weighted_ks      unweighted_w        weighted_w  atc_ne_pred_drop
+  elastic_transform                 0.50              0.60              0.50              0.10              1.00
+  fog                               1.00              1.00              1.00              1.00              1.00
+  frost                             0.90              1.00              0.90              0.70              1.00
+  gaussian_blur                     1.00              1.00              1.00              1.00              1.00
+  glass_blur                        0.70              0.70              0.70              0.70              0.90
+  impulse_noise                     1.00              1.00              1.00              1.00              1.00
+  jpeg_compression                  1.00              0.70              1.00              1.00              0.90
+  saturate                          1.00              0.80              0.90              0.90              1.00
+  shot_noise                        1.00              1.00              1.00              1.00              1.00
+  spatter                           0.80              0.90              1.00              0.90              1.00
+  speckle_noise                     1.00              1.00              1.00              1.00              1.00
+  zoom_blur                         1.00              1.00              1.00              1.00              1.00
+
+  signal                            mean     min  rho = 1  undefined
+  unweighted KS                   0.9083    0.50     8 /12          0
+  impact-weighted KS              0.8917    0.60     7 /12          0
+  unweighted Wasserstein          0.9167    0.50     8 /12          0
+  impact-weighted Wasserstein     0.8583    0.10     7 /12          0
+  ATC-NE                          0.9833    0.90    10 /12          0
+
+2  Across-corruption Spearman (one row per type at a fixed severity; n = 12)
+----------------------------------------------------------------------------
+  Primary: severity 5. Severities 1-4 are a sensitivity check; the mean
+  over s1-s5 is a secondary aggregation, added after the first run (see docstring).
+  signal                               s1       s2       s3       s4      s5*  mean s1-5   p (s5)
+  unweighted KS                     0.217   -0.242    0.203    0.406    0.580      0.233    0.048
+  impact-weighted KS                0.245   -0.144    0.196    0.420    0.531      0.250    0.075
+  unweighted Wasserstein            0.406    0.077    0.210    0.573    0.510      0.355    0.090
+  impact-weighted Wasserstein       0.455    0.431    0.406    0.594    0.559      0.489    0.059
+  ATC-NE                            0.993    0.991    0.958    0.972    0.937      0.970    0.000
+  * primary. With n = 12 a single Spearman is noisy; the p-value is shown for scale.
+  Span of the per-severity values over the two KS scores (unweighted and weighted):
+  -0.242 to 0.580  (secondary; shows the across-type figure depends on the aggregation)
+
+3  Oracle ceiling -- USES HELD-OUT LABELS; an upper bound, NOT a result
+-----------------------------------------------------------------------
+  The weights below are fitted with access to the held-out accuracy drops.
+  No label-free method could obtain them. The number bounds the method from
+  above and can never flatter it: the frozen week 10 weights and the uniform
+  weights are both candidates, so the ceiling is at least what each of them reaches.
+
+  How the maximum was found (record for the Final Report):
+    objective        Spearman(X w, accuracy_drop) over the 60 held-out batches,
+                     w >= 0, w scaled to sum to 1; X = the six per-feature drift columns
+    free parameters  6 weights, 5 once scale is removed (Spearman ignores scale)
+    method           derivative-free search, no gradient optimiser: Spearman is
+                     piecewise constant in w
+    stage a          fixed candidates: frozen week 10 weights, uniform weights,
+                     each of the 6 single features, NNLS fit to the held-out drops
+    stage b          200,000 random points: a uniformly random non-empty subset
+                     of the features, Dirichlet(1) weights on it
+    stage c          hill climbing, 20 restarts per seed from the 20 best points
+                     of a + b; 25 rounds x 2,000 proposals each; step size
+                     1.0 -> 0.05 geometric (multiplicative log-normal); each feature
+                     switched off w.p. 0.1, each zero feature revived w.p. 0.1;
+                     a proposal is accepted if it is not worse
+    seeds            0, 1 (numpy default_rng), each a full a + b + c run; ceiling = the better
+  Biases, in opposite directions:
+    optimistic       the 5 free weights are chosen on the same 60 batches they are
+                     scored on, so the ceiling overstates what even a label-aware fit
+                     would reach on new data. Acceptable for an upper bound.
+    conservative     a search can miss the global maximum, so each ceiling is a lower
+                     bound on the true in-sample supremum.
+
+  KS
+    stage a: 9 fixed candidates
+    seed 0: ceiling 0.6062  (best point of stages a + b 0.6052, hill climbing added +0.0010; 1,194,106 weightings evaluated)
+    seed 1: ceiling 0.6062  (best point of stages a + b 0.6052, hill climbing added +0.0010; 1,194,288 weightings evaluated)
+    ORACLE CEILING (best of both seeds)   0.6062
+      weights at the ceiling (sum to 1)   sharpness 0.717, brightness 0.270, contrast 0.013
+    NNLS least-squares fit to held-out    0.5726   (separate quantity, NOT the ceiling:
+                                                   least squares does not maximise Spearman)
+      NNLS weights (scaled to sum to 1)   sharpness 0.598, brightness 0.258, colourfulness 0.144
+    best single feature                   0.6024   (sharpness)
+    week 10 impact-weighted (frozen)      0.3171
+    week 10 unweighted                    0.4507
+    ATC-NE, for comparison                0.9883   gap to ceiling +0.3820
+
+  Wasserstein
+    stage a: 9 fixed candidates
+    seed 0: ceiling 0.6964  (best point of stages a + b 0.6954, hill climbing added +0.0010; 1,196,184 weightings evaluated)
+    seed 1: ceiling 0.6964  (best point of stages a + b 0.6954, hill climbing added +0.0010; 1,196,201 weightings evaluated)
+    ORACLE CEILING (best of both seeds)   0.6964
+      weights at the ceiling (sum to 1)   sharpness 0.568, noise 0.039, brightness 0.393
+    NNLS least-squares fit to held-out    0.6388   (separate quantity, NOT the ceiling:
+                                                   least squares does not maximise Spearman)
+      NNLS weights (scaled to sum to 1)   sharpness 0.180, noise 0.473, brightness 0.347
+    best single feature                   0.6794   (sharpness)
+    week 10 impact-weighted (frozen)      0.5966
+    week 10 unweighted                    0.5320
+    ATC-NE, for comparison                0.9883   gap to ceiling +0.2918
+
+4  Comparison with the numbers quoted in CLAUDE.md
+--------------------------------------------------
+  quantity                                              quoted   computed  rounded   status
+  within, unweighted KS, mean over types                 0.908     0.9083    0.908   agrees
+  within, weighted KS, mean over types                    0.89     0.8917     0.89   agrees
+  across, unweighted KS, mean over s1-s5                  0.23     0.2328     0.23   agrees
+  across, weighted KS, severity 5                         0.53     0.5315     0.53   agrees
+  across, KS scores, lowest per-severity value           -0.24    -0.2417    -0.24   agrees
+  across, KS scores, highest per-severity value           0.58     0.5804     0.58   agrees
+  oracle ceiling, KS                                     0.606     0.6062    0.606   agrees
+  oracle ceiling, Wasserstein                            0.696     0.6964    0.696   agrees
+  NNLS fit to held-out, KS (not the ceiling)             0.573     0.5726    0.573   agrees
+  NNLS fit to held-out, Wasserstein (not the ceiling)    0.639     0.6388    0.639   agrees
+  ATC-NE, 60 held-out batches                            0.988     0.9883    0.988   agrees
+
+VERDICT: all 11 figures quoted in CLAUDE.md are reproduced by the definitions above.
+The oracle rows use held-out labels: an upper bound, never a result.

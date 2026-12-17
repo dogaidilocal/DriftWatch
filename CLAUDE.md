@@ -85,14 +85,23 @@ to run again while `stage2_heldout.csv` exists.
 Week 10 produced a negative result for impact weighting and a diagnosis for
 why. Stage 2's six features measure global, first-order pixel statistics;
 the model depends on local spatial structure. Where the two coincide the
-method works (within one corruption type, severity ranking ρ ≈ 0.91); where
-they diverge it fails silently (across corruption types, ρ ≈ 0.23), and the
-silent cases — jpeg_compression, pixelate, glass blur — are the damaging
-ones. An oracle (best possible linear weighting of the present six features,
-fitted with access to the held-out labels) reaches only 0.573 for KS and
-0.639 for Wasserstein, against ATC's 0.988. No linear weighting of these
-six features can close that gap, so the problem is the feature set, not the
-weighting.
+method works: within a single corruption type, the rank correlation between
+drift score and accuracy drop across its five severities averages 0.908 for
+unweighted KS and 0.89 for weighted KS. Where they diverge it fails: across
+corruption types the same correlation falls to roughly 0.2-0.5 and never
+approaches the within-type value — unweighted KS averaged over severities is
+0.23, weighted KS at severity 5 is 0.53, and the per-severity values span
+-0.24 to 0.58 at n = 12, so no single figure is quoted. The silent cases —
+jpeg_compression, pixelate, glass blur — are the damaging ones. The oracle
+ceiling, the highest Spearman any non-negative linear weighting of the
+present six features can reach when maximised with access to the held-out
+accuracy drops, is 0.606 for KS and 0.696 for Wasserstein, against ATC's
+0.988. For reference, the NNLS least-squares fit to the same held-out data
+reaches 0.573 and 0.639; least squares does not maximise Spearman, so that
+is not the ceiling. No linear weighting of these six features closes the gap
+to ATC, so the problem is the feature set and not the weighting. Every
+figure here is reproduced by tools/diagnosis_week11.py into
+results/diagnosis_week11.log, which is the source of record.
 
 Two revised methods follow from that diagnosis.
 
@@ -104,7 +113,18 @@ attribution that ATC lacks. Expected to improve on week 10's
 argmax(w_j * d_j) rule for the noise and blur families and still to fail on
 the blind-spot group, because no method can read a factor the features do
 not measure. Predictions are pre-registered in results/stage3_prereg.md
-before evaluation runs. Needs no new data.
+before evaluation runs. Needs no new data, and is therefore reported as
+exploratory rather than confirmatory. The held-out set has already been used
+once, and the blind-spot families were identified from it, so a
+pre-registered prediction that Shapley fails on jpeg_compression and glass
+blur is not an independent test. Pre-registration still fixes the
+ground-truth attribution map, which is derived from each corruption's
+definition and not from any measurement. Note also that the sampling unit for
+an attribution claim is the corruption type, not the batch, and all 19 types
+are spent: more images of the same types would give a fresh sample but not a
+fresh test. A confirmatory test requires a perceptually dissimilar corruption
+set — CIFAR-10-C-bar (Mintun et al., NeurIPS 2021) — which is also what
+Method A needs.
 
 **Method A — targeted feature extension (week 12 in the plan, after B).**
 Add features that respond to local structure (blockiness after Wang, Bovik
@@ -184,12 +204,16 @@ results/stage2_heldout.csv      60 held-out batches: drift, weighted score, domi
 results/stage2_comparison.csv   Spearman, p-value, cluster-bootstrap CI, MAE per signal
 results/stage2_atc.csv          ATC-NE / ATC-MC accuracy and predicted drop, all 96 batches
 results/verify_week10.log       saved output of tools/verify_week10.py
+results/diagnosis_week11.log    within / across Spearman and the oracle ceiling; the
+                                source of record for the week 13 diagnosis figures
 tests/test_slicing.py  verifies severity slicing against known per-block offsets
 tools/unpack_subsample.py
 tools/verify_week10.py          recomputes every week 10 number independently; writes no file
 tools/correct_atc_reference.py  5 Dec correction: ATC pred_drop measured from 0.9240;
                                 rewrote the ATC columns of stage2_atc, stage2_heldout
                                 and stage2_comparison in place
+tools/diagnosis_week11.py       recomputes the diagnosis figures from results/ only;
+                                the oracle uses held-out labels (upper bound, not a result)
 data/CIFAR-10-C/       19 corruptions, 2,000 images per severity block
 data/cifar-10-batches-py/   clean CIFAR-10, extracted from cifar-10-python.tar.gz
 weights/cifar10_resnet20.pt
@@ -227,6 +251,13 @@ brightness, contrast, edge density (Canny), colourfulness.
   part of the network randomly initialised.
 - Baselines to beat: an unweighted drift score, and ATC (Garg et al., ICLR 2022).
   Metrics: Spearman correlation, AUROC, detection delay, attribution accuracy.
+
+## Working with the user
+
+The user is working through this herself, step by step, in VS Code. Explain what each
+step does and why before running it; do not run ahead and complete the task for her.
+She is a capable programmer but new to this domain, so define domain terms the first
+time they appear and keep English technical terms even when writing Turkish.
 
 ## Environment gotchas
 
