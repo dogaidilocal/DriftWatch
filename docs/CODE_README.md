@@ -57,16 +57,20 @@ repository. If it is far below, the normalisation constants `NORM_MEAN` and
 `NORM_STD` in `src/config.py` are wrong — fix that before running anything else,
 or every number afterwards is wrong in the same way.
 
-## Testing without the dataset
+## Slicing test
 
 ```bash
-python tests/make_fake_data.py       # writes fake .npy files with real shapes
 python tests/test_slicing.py         # verifies severity slicing
-python src/stage1_sweep.py --no-pretrained --skip-clean --limit 2000
 ```
 
-Delete `data/CIFAR-10-C/` afterwards so the fake files do not get mistaken for
-the real ones.
+The test writes its own fake data, with the real shapes, to a temporary
+directory, points `data.py` there while it runs, and removes it afterwards. It
+never reads or writes `data/CIFAR-10-C/`. Set `DW_IMAGES_PER_SEVERITY` first, as
+for every other script: the test uses the same K as the loader.
+
+`tests/make_fake_data.py <out_dir>` writes the same fake files to a directory of
+your choice, and refuses any directory under `data/`, so fake files can never
+overwrite the real ones.
 
 ## Layout
 
